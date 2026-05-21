@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>棋茶 — 静かな一手と、一服のお茶を</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=Shippori+Mincho:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1208;
+    --matcha: #5c6e3f;
+    --matcha-light: #8a9e68;
+    --matcha-pale: #dde8d0;
+    --gold: #b89a4e;
+    --cream: #f5f0e8;
+    --paper: #ede8dc;
+    --stone: #7a7060;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Noto Serif JP', serif;
+    overflow-x: hidden;
+  }
+
+  /* grain texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-left {
+    background: var(--ink);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px 60px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero-left::after {
+    content: '';
+    position: absolute;
+    right: -40px;
+    top: 0;
+    bottom: 0;
+    width: 80px;
+    background: var(--ink);
+    clip-path: polygon(0 0, 50% 0, 100% 50%, 50% 100%, 0 100%);
+    z-index: 3;
+  }
+
+  .kamon {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 40px;
+    opacity: 0;
+    animation: fadeUp 1s ease forwards 0.3s;
+  }
+
+  .hero-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: clamp(72px, 10vw, 120px);
+    color: var(--cream);
+    line-height: 1;
+    letter-spacing: 0.1em;
+    opacity: 0;
+    animation: fadeUp 1s ease forwards 0.5s;
+  }
+
+  .hero-subtitle {
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 0.4em;
+    margin-top: 24px;
+    opacity: 0;
+    animation: fadeUp 1s ease forwards 0.7s;
+  }
+
+  .hero-tagline {
+    font-size: 15px;
+    color: rgba(245,240,232,0.6);
+    margin-top: 40px;
+    line-height: 2;
+    max-width: 300px;
+    opacity: 0;
+    animation: fadeUp 1s ease forwards 0.9s;
+  }
+
+  .hero-cta {
+    margin-top: 60px;
+    display: inline-block;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 16px 40px;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    text-decoration: none;
+    transition: all 0.3s;
+    opacity: 0;
+    animation: fadeUp 1s ease forwards 1.1s;
+    width: fit-content;
+  }
+
+  .hero-cta:hover {
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  .hero-right {
+    background: var(--matcha);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 将棋盤グリッド背景 */
+  .board-bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0.15;
+    background-image:
+      linear-gradient(var(--cream) 1px, transparent 1px),
+      linear-gradient(90deg, var(--cream) 1px, transparent 1px);
+    background-size: 44px 44px;
+    animation: slideGrid 20s linear infinite;
+  }
+
+  @keyframes slideGrid {
+    from { transform: translate(0, 0); }
+    to { transform: translate(44px, 44px); }
+  }
+
+  .hero-visual {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    opacity: 0;
+    animation: fadeIn 1.5s ease forwards 0.8s;
+  }
+
+  .hero-svg-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    animation: float 4s ease-in-out infinite;
+  }
+
+  .hero-svg-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  /* ===== CONCEPT ===== */
+  .concept {
+    padding: 120px 80px;
+    background: var(--paper);
+    position: relative;
+  }
+
+  .concept::before {
+    content: '棋';
+    position: absolute;
+    right: 40px;
+    top: 40px;
+    font-size: 300px;
+    font-family: 'Shippori Mincho', serif;
+    color: rgba(92,110,63,0.05);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.5em;
+    color: var(--matcha);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 30px;
+    height: 1px;
+    background: var(--matcha);
+  }
+
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+    max-width: 1000px;
+  }
+
+  .concept-text h2 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 1.6;
+    margin-bottom: 32px;
+    color: var(--ink);
+  }
+
+  .concept-text p {
+    font-size: 15px;
+    line-height: 2.2;
+    color: var(--stone);
+  }
+
+  .concept-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .concept-card {
+    background: var(--cream);
+    border-left: 3px solid var(--matcha);
+    padding: 24px 28px;
+    transition: transform 0.3s;
+  }
+
+  .concept-card:hover {
+    transform: translateX(6px);
+  }
+
+  .concept-card-icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .concept-card h3 {
+    font-size: 16px;
+    font-family: 'Shippori Mincho', serif;
+    margin-bottom: 8px;
+    color: var(--ink);
+  }
+
+  .concept-card p {
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--stone);
+  }
+
+  /* ===== FLOW ===== */
+  .flow {
+    padding: 120px 80px;
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  .flow-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: clamp(28px, 3vw, 40px);
+    margin-bottom: 64px;
+    color: var(--cream);
+  }
+
+  .flow-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    position: relative;
+  }
+
+  .flow-steps::before {
+    content: '';
+    position: absolute;
+    top: 28px;
+    left: 10%;
+    right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, var(--matcha), var(--gold), var(--matcha));
+  }
+
+  .flow-step {
+    text-align: center;
+    padding: 0 20px;
+    position: relative;
+  }
+
+  .flow-num {
+    width: 56px;
+    height: 56px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    font-size: 18px;
+    color: var(--gold);
+    font-family: 'Shippori Mincho', serif;
+    background: var(--ink);
+    position: relative;
+    z-index: 2;
+  }
+
+  .flow-step h3 {
+    font-size: 15px;
+    margin-bottom: 12px;
+    color: var(--cream);
+    font-family: 'Shippori Mincho', serif;
+  }
+
+  .flow-step p {
+    font-size: 12px;
+    line-height: 1.9;
+    color: rgba(245,240,232,0.5);
+  }
+
+  /* ===== EXPERIENCE ===== */
+  .experience {
+    padding: 120px 80px;
+    background: var(--matcha-pale);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .experience::after {
+    content: '茶';
+    position: absolute;
+    left: -20px;
+    bottom: -40px;
+    font-size: 400px;
+    font-family: 'Shippori Mincho', serif;
+    color: rgba(92,110,63,0.06);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .exp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    max-width: 1000px;
+  }
+
+  .exp-card {
+    background: white;
+    padding: 40px 32px;
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow 0.3s;
+  }
+
+  .exp-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--matcha), var(--gold));
+  }
+
+  .exp-card:hover {
+    box-shadow: 0 20px 60px rgba(92,110,63,0.15);
+  }
+
+  .exp-icon {
+    font-size: 40px;
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .exp-card h3 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 20px;
+    margin-bottom: 16px;
+    color: var(--ink);
+  }
+
+  .exp-card p {
+    font-size: 13px;
+    line-height: 2;
+    color: var(--stone);
+  }
+
+  .exp-price {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--matcha-pale);
+    font-size: 22px;
+    font-family: 'Shippori Mincho', serif;
+    color: var(--matcha);
+  }
+
+  .exp-price span {
+    font-size: 12px;
+    color: var(--stone);
+    letter-spacing: 0.1em;
+  }
+
+  /* ===== INFO ===== */
+  .info {
+    padding: 100px 80px;
+    background: var(--paper);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .info-block h2 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 32px;
+    margin-bottom: 40px;
+    color: var(--ink);
+  }
+
+  .info-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .info-table tr {
+    border-bottom: 1px solid rgba(92,110,63,0.15);
+  }
+
+  .info-table td {
+    padding: 16px 0;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .info-table td:first-child {
+    color: var(--matcha);
+    width: 90px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    vertical-align: top;
+    padding-top: 18px;
+  }
+
+  .info-table td:last-child {
+    color: var(--ink);
+  }
+
+  .form-block h2 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 32px;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+
+  .form-block p {
+    font-size: 13px;
+    color: var(--stone);
+    margin-bottom: 32px;
+    line-height: 1.9;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--matcha);
+    margin-bottom: 8px;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid rgba(92,110,63,0.3);
+    background: var(--cream);
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.3s;
+    appearance: none;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--matcha);
+  }
+
+  .form-group textarea {
+    height: 100px;
+    resize: vertical;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--matcha);
+    color: var(--cream);
+    border: none;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 15px;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    transition: background 0.3s;
+    margin-top: 8px;
+  }
+
+  .submit-btn:hover {
+    background: var(--ink);
+  }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: var(--ink);
+    padding: 60px 80px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer-logo {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 32px;
+    color: var(--cream);
+  }
+
+  .footer-copy {
+    font-size: 11px;
+    color: rgba(245,240,232,0.3);
+    letter-spacing: 0.2em;
+  }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-left::after { display: none; }
+    .hero-right { min-height: 40vh; }
+    .concept-grid,
+    .flow-steps,
+    .exp-grid,
+    .info { grid-template-columns: 1fr; }
+    .flow-steps::before { display: none; }
+    .concept, .flow, .experience, .info { padding: 80px 32px; }
+    footer { flex-direction: column; gap: 20px; padding: 40px 32px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <svg class="kamon" viewBox="0 0 60 60" fill="none">
+      <circle cx="30" cy="30" r="28" stroke="#b89a4e" stroke-width="1"/>
+      <circle cx="30" cy="30" r="20" stroke="#b89a4e" stroke-width="0.5"/>
+      <path d="M30 10 L30 50 M10 30 L50 30" stroke="#b89a4e" stroke-width="0.5"/>
+      <circle cx="30" cy="30" r="4" fill="#b89a4e"/>
+    </svg>
+
+    <h1 class="hero-title">棋茶</h1>
+    <p class="hero-subtitle">KISSA — THE WAY OF BOARD AND TEA</p>
+    <p class="hero-tagline">一服の抹茶と、静かな一手。<br>茶室で出会う、思考の美。</p>
+    <a href="#form" class="hero-cta">参加を申し込む</a>
+  </div>
+
+  <div class="hero-right">
+    <div class="board-bg"></div>
+    <div class="hero-visual">
+      <div class="hero-svg-wrap">
+
+        <!-- グラデーション定義 -->
+        <svg width="0" height="0" style="position:absolute">
+          <defs>
+            <radialGradient id="blackStone" cx="38%" cy="32%" r="60%">
+              <stop offset="0%" stop-color="#888"/>
+              <stop offset="100%" stop-color="#0a0a0a"/>
+            </radialGradient>
+            <radialGradient id="whiteStone" cx="38%" cy="32%" r="60%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#b8b4ac"/>
+            </radialGradient>
+            <radialGradient id="matchaGrad" cx="50%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#8ab060"/>
+              <stop offset="100%" stop-color="#4a6230"/>
+            </radialGradient>
+          </defs>
+        </svg>
+
+        <!-- 上段：将棋の駒 ＋ 囲碁の石 -->
+        <div class="hero-svg-row">
+
+          <!-- 将棋の駒（五角形・和風） -->
+          <svg width="100" height="114" viewBox="0 0 100 114">
+            <polygon points="50,108 8,88 8,34 50,8 92,34 92,88" fill="rgba(0,0,0,0.2)" transform="translate(3,4)"/>
+            <polygon points="50,6 92,32 92,86 8,86 8,32" fill="#f0ead8" stroke="#c8a84a" stroke-width="2"/>
+            <polygon points="50,14 84,36 84,78 16,78 16,36" fill="none" stroke="#c8a84a" stroke-width="0.8" opacity="0.5"/>
+            <text x="50" y="66" text-anchor="middle" font-family="Shippori Mincho,serif" font-size="36" font-weight="700" fill="#1a1208">王</text>
+          </svg>
+
+          <!-- 囲碁 黒石 -->
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle cx="36" cy="38" r="30" fill="rgba(0,0,0,0.25)"/>
+            <circle cx="36" cy="36" r="30" fill="url(#blackStone)"/>
+            <ellipse cx="28" cy="26" rx="9" ry="6" fill="rgba(255,255,255,0.18)" transform="rotate(-30 28 26)"/>
+          </svg>
+
+          <!-- 囲碁 白石 -->
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle cx="36" cy="38" r="30" fill="rgba(0,0,0,0.15)"/>
+            <circle cx="36" cy="36" r="30" fill="url(#whiteStone)" stroke="#999" stroke-width="1"/>
+            <ellipse cx="28" cy="26" rx="9" ry="6" fill="rgba(255,255,255,0.65)" transform="rotate(-30 28 26)"/>
+          </svg>
+
+        </div>
+
+        <!-- 下段：抹茶碗（黒楽茶碗風） -->
+        <svg width="160" height="110" viewBox="0 0 160 110">
+          <!-- 湯気 -->
+          <path d="M62,18 Q58,10 62,2" stroke="rgba(255,255,255,0.5)" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M80,14 Q76,4 80,-4" stroke="rgba(255,255,255,0.4)" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M98,18 Q102,8 98,0" stroke="rgba(255,255,255,0.5)" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- 影 -->
+          <ellipse cx="80" cy="106" rx="42" ry="6" fill="rgba(0,0,0,0.2)"/>
+          <!-- 碗外側 -->
+          <path d="M22,38 Q24,88 80,96 Q136,88 138,38 Q120,28 80,26 Q40,28 22,38 Z" fill="#1e1a14" stroke="#2a2418" stroke-width="1"/>
+          <!-- 口縁 -->
+          <ellipse cx="80" cy="38" rx="58" ry="13" fill="#2a2418"/>
+          <!-- 抹茶液面 -->
+          <ellipse cx="80" cy="38" rx="52" ry="11" fill="url(#matchaGrad)"/>
+          <!-- 泡 -->
+          <ellipse cx="80" cy="37" rx="28" ry="6" fill="#9ec070" opacity="0.4"/>
+          <circle cx="66" cy="36" r="3.5" fill="#aed080" opacity="0.45"/>
+          <circle cx="80" cy="34" r="2.5" fill="#aed080" opacity="0.4"/>
+          <circle cx="93" cy="37" r="3" fill="#aed080" opacity="0.4"/>
+          <circle cx="73" cy="40" r="2" fill="#bae088" opacity="0.35"/>
+          <circle cx="87" cy="40" r="2.5" fill="#bae088" opacity="0.3"/>
+          <!-- ツヤ -->
+          <ellipse cx="55" cy="52" rx="12" ry="7" fill="rgba(255,255,255,0.07)" transform="rotate(-20 55 52)"/>
+          <!-- 高台 -->
+          <rect x="62" y="93" width="36" height="8" rx="3" fill="#141210"/>
+          <rect x="56" y="99" width="48" height="5" rx="2" fill="#0e0c0a"/>
+        </svg>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONCEPT -->
+<section class="concept">
+  <div class="section-label">Concept</div>
+  <div class="concept-grid reveal">
+    <div class="concept-text">
+      <h2>静けさの中で<br>思考は研ぎ澄まれる</h2>
+      <p>
+        茶道には「一期一会」という言葉があります。<br>
+        詰将棋・詰め碁には「この一手」という瞬間があります。<br><br>
+        棋茶は、お茶を点てる静寂と、盤上の思考を<br>
+        同じ空間に重ねる、新しい文化体験です。<br><br>
+        将棋も碁も未経験でも大丈夫。<br>
+        まず、一杯のお茶から始めましょう。
+      </p>
+    </div>
+    <div class="concept-cards">
+      <div class="concept-card reveal">
+        <span class="concept-card-icon">🍵</span>
+        <h3>本格抹茶でひと息</h3>
+        <p>茶室で点てた抹茶を味わいながら、日常の喧騒を手放す時間。</p>
+      </div>
+      <div class="concept-card reveal">
+        <span class="concept-card-icon">
+          <svg width="32" height="36" viewBox="0 0 32 36" style="vertical-align:middle">
+            <polygon points="16,2 30,10 30,30 2,30 2,10" fill="#5c6e3f" stroke="#b89a4e" stroke-width="1.2"/>
+            <text x="16" y="23" text-anchor="middle" font-family="serif" font-size="13" fill="#f5f0e8">将</text>
+          </svg>
+          <svg width="28" height="28" viewBox="0 0 28 28" style="vertical-align:middle;margin-left:4px">
+            <circle cx="14" cy="14" r="12" fill="#1a1208" stroke="#555" stroke-width="1"/>
+          </svg>
+        </span>
+        <h3>詰将棋・詰め碁</h3>
+        <p>対局は不要。「詰め問題」は一人で静かに解くパズル。初心者向けから用意しています。</p>
+      </div>
+      <div class="concept-card reveal">
+        <span class="concept-card-icon">✨</span>
+        <h3>勝ち負けのない場</h3>
+        <p>誰かと戦うのではなく、自分の思考と向き合う。競わない知的な遊び。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FLOW -->
+<section class="flow">
+  <div class="section-label" style="color: rgba(245,240,232,0.4);">Flow</div>
+  <h2 class="flow-title reveal">当日の流れ</h2>
+  <div class="flow-steps">
+    <div class="flow-step reveal">
+      <div class="flow-num">一</div>
+      <h3>お迎え・席入り</h3>
+      <p>茶室へご案内。<br>靴を脱いで、<br>静かな空間へ。</p>
+    </div>
+    <div class="flow-step reveal">
+      <div class="flow-num">二</div>
+      <h3>抹茶を一服</h3>
+      <p>点て立ての抹茶と<br>和菓子を<br>お楽しみください。</p>
+    </div>
+    <div class="flow-step reveal">
+      <div class="flow-num">三</div>
+      <h3>棋道の時間</h3>
+      <p>詰将棋か詰め碁を<br>選んで挑戦。<br>自分のペースで。</p>
+    </div>
+    <div class="flow-step reveal">
+      <div class="flow-num">四</div>
+      <h3>感想・交流</h3>
+      <p>解いた手を<br>みんなで振り返る<br>ゆるやかな時間。</p>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section class="experience">
+  <div class="section-label">Price</div>
+  <h2 class="flow-title reveal" style="color: var(--ink);">料金のご案内</h2>
+  <div class="exp-grid" style="grid-template-columns: repeat(2,1fr); max-width: 700px;">
+    <div class="exp-card reveal">
+      <span class="exp-icon">
+        <svg width="36" height="40" viewBox="0 0 36 40" style="vertical-align:middle">
+          <polygon points="18,2 34,11 34,34 2,34 2,11" fill="#5c6e3f" stroke="#b89a4e" stroke-width="1.2"/>
+          <text x="18" y="26" text-anchor="middle" font-family="serif" font-size="14" fill="#f5f0e8">月</text>
+        </svg>
+      </span>
+      <h3>月謝制</h3>
+      <p style="margin-bottom:16px">毎週同じ曜日に通いたい方へ。<br>習い事として継続できます。</p>
+      <table style="width:100%;font-size:13px;border-collapse:collapse">
+        <tr style="border-bottom:1px solid #dde8d0">
+          <td style="padding:10px 0;color:#5c6e3f">月2回コース</td>
+          <td style="padding:10px 0;text-align:right;font-family:'Shippori Mincho',serif;font-size:18px">4,000<span style="font-size:11px;color:#7a7060">円</span></td>
+        </tr>
+        <tr>
+          <td style="padding:10px 0;color:#5c6e3f">月4回コース</td>
+          <td style="padding:10px 0;text-align:right;font-family:'Shippori Mincho',serif;font-size:18px">7,000<span style="font-size:11px;color:#7a7060">円</span></td>
+        </tr>
+      </table>
+      <p style="font-size:11px;color:#7a7060;margin-top:12px">入会金 2,000円（初回のみ）</p>
+    </div>
+
+    <div class="exp-card reveal">
+      <span class="exp-icon">
+        <svg width="32" height="32" viewBox="0 0 32 32" style="vertical-align:middle">
+          <circle cx="16" cy="16" r="14" fill="#1a1208" stroke="#555" stroke-width="1"/>
+          <ellipse cx="11" cy="11" rx="4" ry="2.5" fill="rgba(255,255,255,0.15)" transform="rotate(-30 11 11)"/>
+        </svg>
+      </span>
+      <h3>都度参加</h3>
+      <p style="margin-bottom:16px">まず体験してみたい方へ。<br>予約不要で気軽にご参加いただけます。</p>
+      <div style="text-align:center;padding:24px 0">
+        <span style="font-family:'Shippori Mincho',serif;font-size:48px;color:#5c6e3f">3,000</span>
+        <span style="font-size:13px;color:#7a7060">円 / 回</span>
+      </div>
+      <p style="font-size:11px;color:#7a7060;margin-top:12px">抹茶・和菓子・問題冊子込み</p>
+    </div>
+  </div>
+
+  <p class="reveal" style="margin-top:40px;font-size:12px;color:#7a7060;letter-spacing:0.1em">※ すべて税込み価格　※ 難易度は当日お選びいただけます</p>
+</section>
+
+<!-- INFO & FORM -->
+<section class="info" id="form">
+  <div class="info-block reveal">
+    <h2>開催情報</h2>
+    <table class="info-table">
+      <tr>
+        <td>開催地</td>
+        <td>公民館 茶室<br><small style="color: var(--stone);">（詳細はお申込み後にご連絡）</small></td>
+      </tr>
+      <tr>
+        <td>定員</td>
+        <td>各回 4〜6名（少人数制）</td>
+      </tr>
+      <tr>
+        <td>持ち物</td>
+        <td>なし</td>
+      </tr>
+      <tr>
+        <td>対象</td>
+        <td>どなたでも。将棋・碁未経験歓迎</td>
+      </tr>
+      <tr>
+        <td>含まれるもの</td>
+        <td>抹茶・和菓子・問題冊子</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="form-block reveal">
+    <h2>参加申し込み</h2>
+    <p>お名前とご希望のコースをお知らせください。<br>折り返しご連絡いたします。</p>
+    <div class="form-group">
+      <label>お名前</label>
+      <input type="text" placeholder="山田 花子">
+    </div>
+    <div class="form-group">
+      <label>メールアドレス</label>
+      <input type="email" placeholder="hanako@example.com">
+    </div>
+    <div class="form-group">
+      <label>ご希望のコース</label>
+      <select>
+        <option value="">選択してください</option>
+        <option>月謝制・月2回コース（4,000円）</option>
+        <option>月謝制・月4回コース（7,000円）</option>
+        <option>都度参加（3,000円／回）</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>メッセージ（任意）</label>
+      <textarea placeholder="ご質問やご要望があればお気軽に"></textarea>
+    </div>
+    <button class="submit-btn">申し込む</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">棋茶</div>
+  <div class="footer-copy">© 2025 棋茶 KISSA. All rights reserved.</div>
+</footer>
+
+<script>
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => {
+          entry.target.classList.add('visible');
+        }, 100);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  reveals.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
